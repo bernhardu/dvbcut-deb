@@ -196,10 +196,16 @@ void mpgfile::decodegop(int start, int stop, std::list<avframe*> &framelist)
     av_packet_free(&pkt);
   }
 
-  time_base_num = S->avcc->time_base.num;
-  time_base_den = S->avcc->time_base.den;
+  // decoders don't set time_base (any more), use the frame rate instead
+  if (S->avcc->framerate.num > 0 && S->avcc->framerate.den > 0) {
+    time_base_num = S->avcc->framerate.den;
+    time_base_den = S->avcc->framerate.num;
+  } else {
+    time_base_num = S->avcc->time_base.num;
+    time_base_den = S->avcc->time_base.den;
+  }
 
-  avcodec_flush_buffers(S->avcc);
+  S->resetavcc();
 }
 
 void mpgfile::initaudiocodeccontext(int aud)
@@ -788,7 +794,7 @@ void mpgfile::recodevideo(muxer &mux, int start, int stop, pts_t offset,int save
   for(std::list<avframe*>::iterator fit=framelist.begin();fit!=framelist.end();++fit)
     delete *fit;
 
-  avcodec_flush_buffers(avcc);
+  s[VIDEOSTREAM].resetavcc();
 }
 
 void mpgfile::fixtimecode(uint8_t *buf, int len, pts_t pts)

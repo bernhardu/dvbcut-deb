@@ -57,6 +57,24 @@ protected:
       av_free(avcc);
     avcc=avcodec_alloc_context3(NULL);
     }
+  // Close the codec but keep its parameters (type, id, dimensions, pixel
+  // format, aspect ratio, colors, ...), like avcodec_close() used to do.
+  // An open context can't be reopened, not even after a flush, so a new one
+  // is needed when switching between decoder and encoder.
+  void resetavcc()
+    {
+    AVCodecParameters *par=avcodec_parameters_alloc();
+    bool ok = avcc && par && avcodec_parameters_from_context(par, avcc)>=0;
+    avcodec_free_context(&avcc);
+    avcc=avcodec_alloc_context3(NULL);
+    if (ok && avcc) {
+      avcodec_parameters_to_context(avcc, par);
+      // extradata belongs to the codec instance that has just been closed
+      av_freep(&avcc->extradata);
+      avcc->extradata_size=0;
+      }
+    avcodec_parameters_free(&par);
+    }
   void setvideoencodingparameters(int tb_num, int tb_den, bool interlaced=false)
     {
     avcc->bit_rate=9500000;
