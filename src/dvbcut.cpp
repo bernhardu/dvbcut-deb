@@ -1604,8 +1604,17 @@ void dvbcut::linslidervalue(int newpic)
     ui->linslider->setTracking(true);
     return;
   }
-  if (!fine)
+  if (!fine) {
     newpic=mpg->lastiframe(newpic);
+    // keep the slider widget's own value in sync with the snapped
+    // position, otherwise it silently drops the next setValue() call
+    // once it coincides with this stale, un-snapped value.
+    if (ui->linslider->value()!=newpic) {
+      ui->linslider->blockSignals(true);
+      ui->linslider->setValue(newpic);
+      ui->linslider->blockSignals(false);
+    }
+  }
   if (!jogsliding)
     jogmiddlepic=newpic;
   if (newpic==curpic)
