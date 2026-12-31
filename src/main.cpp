@@ -195,6 +195,16 @@ main(int argc, char *argv[]) {
   /*
    * GUI and batch mode
    */
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MAC)
+  // Playback embeds mplayer via "-wid", which needs a real X11 window ID.
+  // With Qt's native Wayland backend winId() is no such ID: sound plays, but
+  // the image area stays grey. So use X11/XWayland if available, unless the
+  // user explicitly selected a platform.
+  if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") &&
+      !qEnvironmentVariableIsEmpty("DISPLAY"))
+    qputenv("QT_QPA_PLATFORM", "xcb");
+#endif
+
   QApplication a(argc, argv);
 
   QString locale = QLocale::system().name();
